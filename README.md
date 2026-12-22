@@ -1,11 +1,32 @@
-<div align="center">
+# KLYO Dynamic WS-to-WS Proxy
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Relais WebSocket-vers-WebSocket léger et optimisé (Node.js 20 + `ws`), prêt pour être déployé automatiquement sur **Google AI Studio / Google Cloud Run** devant le serveur **Xray-core (VLESS + WebSocket)** sur `45.94.66.250:10000`.
 
-  <h1>Built with AI Studio</h2>
+> **Note pour Google AI Studio / Agent** : Voir [GEMINI.md](./GEMINI.md) et [cloudbuild.yaml](./cloudbuild.yaml). Ce dépôt doit être déployé tel quel via `Dockerfile` sur Cloud Run (`port 8080`, `timeout 3600`, `allow-unauthenticated`, `DEFAULT_TARGET_WS=ws://45.94.66.250:10000`) sans le modifier en interface frontend.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## 1. Variables d'environnement
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- `PORT` : port d'écoute HTTP/WebSocket (défaut `8080`, standard Cloud Run / AI Studio).
+- `DEFAULT_TARGET_WS` : URL WebSocket du VPS backend (défaut déjà configuré : `ws://45.94.66.250:10000`).
+- `ROUTES_JSON` *(optionnel)* : JSON associant chaque chemin à un serveur cible précis :
+  ```json
+  {"/revendeur1":"ws://45.94.66.250:10000/revendeur1"}
+  ```
 
-</div>
+## 2. Déploiement rapide sur Cloud Run
+
+```bash
+gcloud run deploy dynamic-ws-proxy \
+  --source . \
+  --region europe-west1 \
+  --port 8080 \
+  --timeout 3600 \
+  --allow-unauthenticated \
+  --set-env-vars "DEFAULT_TARGET_WS=ws://45.94.66.250:10000"
+```
+
+## 3. Vérification
+
+- `GET https://<votre-url>/revendeur1` renvoie : `Optimized Dynamic WS-to-WS Proxy is running.`
+- `GET https://<votre-url>/healthz` renvoie : `{"ok":true,...}`
+- Le trafic WebSocket sur `/revendeur1` est relayé directement vers `ws://45.94.66.250:10000/revendeur1`.
